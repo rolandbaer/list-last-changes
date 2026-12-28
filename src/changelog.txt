@@ -1,5 +1,11 @@
 == Changelog ==
 
+= 1.1.2 =
+
+*Release date: September 13, 2024*
+
+* fix for wrong user name of editor field under some circumstances
+
 = 1.1.1 =
 
 *Release date: July 13, 2024*

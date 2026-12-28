@@ -3,7 +3,7 @@
  * Plugin Name: List Last Changes
  * Plugin URI: http://www.rolandbaer.ch/software/wordpress/plugin-last-changes/
  * Description: Shows a list of the last changes of a WordPress site.
- * Version: 1.2.3
+ * Version: 1.2.4
  * Author: Roland Bär
  * Author URI: http://www.rolandbaer.ch/
  * Text Domain: list-last-changes
@@ -107,14 +107,14 @@ class ListLastChangesWidget extends WP_Widget {
 			}
 			setup_postdata($post);
 			$transitions = array(
-				"{title}" => '<a href="' . get_permalink( $post->ID ) .'">' . $post->post_title . "</a>",
+				"{title}" => '<a href="' . esc_url(get_permalink($post->ID)) .'">' . esc_html(get_the_title($post)) . "</a>",
 				"{change_date}" => ListLastChangesWidget::span_class(date_i18n(get_option('date_format'), strtotime($post->post_modified)), "list_last_changes_date"),
 				"{published_date}" => ListLastChangesWidget::span_class(date_i18n(get_option('date_format'), strtotime($post->post_date)), "list_last_changes_date"),
 				"{author}" => ListLastChangesWidget::span_class(get_the_author_meta( 'display_name', $post->post_author ), "list_last_changes_author"),
 				"{editor}" => ListLastChangesWidget::span_class(ListLastChangesWidget::get_last_editor($post), "list_last_changes_author") );
-			$entry = strtr(esc_attr($template), $transitions);
-			$entry = ListLastChangesWidget::replace_date_format("change_date", $entry, strtotime($post->post_modified));
-			$entry = ListLastChangesWidget::replace_date_format("published_date", $entry, strtotime($post->post_date));
+			$withdate = ListLastChangesWidget::replace_date_format("change_date", $template, strtotime($post->post_modified));
+			$withdate = ListLastChangesWidget::replace_date_format("published_date", $withdate, strtotime($post->post_date));
+			$entry = strtr(esc_attr($withdate), $transitions);
 			$content = $content . '  <li class="list_last_changes_title">'. "\n" ;
 			$content = $content . $entry;
 			$content = $content . "  </li>\n";
@@ -130,7 +130,15 @@ class ListLastChangesWidget extends WP_Widget {
 	public static function replace_date_format($date_name, $input, $date_time) {
 		$pattern = "/\{$date_name\[([^\]]*)\]\}/i";
 		if(preg_match($pattern, $input, $matches)) {
-			$input = preg_replace($pattern, ListLastChangesWidget::span_class(date_i18n("$matches[1]", $date_time), "list_last_changes_date"), $input);
+			$input = preg_replace_callback(
+				$pattern,
+				function ($matches) use ($date_time) {
+					return ListLastChangesWidget::span_class(
+						esc_html(date_i18n("$matches[1]", $date_time)),
+						"list_last_changes_date"
+					);
+				},
+				$input);
 		}
 
 		return $input;
@@ -287,7 +295,11 @@ add_action( 'wp_enqueue_scripts', 'list_last_changes_register_plugin_styles' );
  * Register style sheet.
  */
 function list_last_changes_register_plugin_styles() {
-	wp_register_style( 'list-last-changes', plugins_url( 'list-last-changes/css/list-last-changes.css' ) );
+	wp_register_style( 'list-last-changes',
+						plugins_url( 'list-last-changes/css/list-last-changes.css' ),
+						array(),
+						filemtime( plugin_dir_path( __FILE__ ) . 'block.js' )
+	);
 	wp_enqueue_style( 'list-last-changes' );
 }
 
@@ -364,7 +376,8 @@ function list_last_changes_register_block() {
 		'list-last-changes',
 		plugins_url( 'block.js', __FILE__ ),
 		array( 'wp-blocks', 'wp-block-editor', 'wp-i18n', 'wp-element'/*, 'wp-components'*/ ),
-		filemtime( plugin_dir_path( __FILE__ ) . 'block.js' )
+		filemtime( plugin_dir_path( __FILE__ ) . 'block.js' ),
+		false
 	);
 
 	register_block_type( 'plugins/list-last-changes', array(
